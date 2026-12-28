@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cars CI — Automobiles d'Exception à Abidjan</title>
-  <meta name="description" content="Cars CI : sélection minimaliste de véhicules neufs et d'occasion certifiés à Abidjan, Côte d'Ivoire." />
+  <title>Cars-ci — Automobiles d'Exception à Abidjan</title>
+  <meta name="description" content="Cars-ci : sélection minimaliste de véhicules neufs et d'occasion certifiés à Abidjan, Côte d'Ivoire." />
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -659,7 +659,7 @@
       color: rgba(255, 255, 255, 0.55);
     }
 
-    /* Promise / Why Cars CI */
+    /* Promise / Why Cars-ci */
     .promise-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -908,6 +908,10 @@
         flex-wrap: wrap;
       }
     }
+
+    /* Nom du site */
+    .wordmark { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 1.85rem; letter-spacing: 0.01em; line-height: 1; white-space: nowrap; text-transform: none; }
+    .wordmark em { font-style: italic; font-weight: 500; color: var(--accent); }
   </style>
 </head>
 <body>
@@ -915,8 +919,7 @@
   <header>
     <div class="container nav-inner">
       <a href="#" class="logo">
-        <span class="logo-dot" aria-hidden="true"></span>
-        <span>Cars CI</span>
+        <span class="wordmark">Cars<em>-ci</em></span>
       </a>
       <nav aria-label="Navigation principale">
         <a href="#collection">Collection</a>
@@ -935,7 +938,7 @@
           <div class="eyebrow">Cocody Riviera Golf · Abidjan</div>
           <h1>Des voitures nettes, <em>sans blabla.</em></h1>
           <p class="hero-sub">
-            Chez Cars CI, on ne vend pas des promesses sur catalogue. Chaque véhicule
+            Chez Cars-ci, on ne vend pas des promesses sur catalogue. Chaque véhicule
             est dédouané, passé au banc à Abidjan et prêt à prendre la route — du Plateau
             jusqu'à Assinie.
           </p>
@@ -945,8 +948,8 @@
           </div>
         </div>
 
-        <div class="hero-visual" aria-label="Parc automobile Cars CI à Cocody">
-          <img class="hero-photo" src="images/parc-auto.jpg" alt="Parc automobile Cars CI à Cocody Riviera Golf, Abidjan" />
+        <div class="hero-visual" aria-label="Parc automobile Cars-ci à Cocody">
+          <img class="hero-photo" src="images/parc-auto.jpg" alt="Parc automobile Cars-ci à Cocody Riviera Golf, Abidjan" />
           <div class="hero-visual-top">
             <span>Cocody Riviera Golf</span>
             <span class="status-pill">Parc ouvert</span>
@@ -954,7 +957,7 @@
 
           <div class="hero-visual-bottom">
             <div>
-              <h3>Cars CI · Le Parc</h3>
+              <h3>Cars-ci · Le Parc</h3>
               <p>Lun – Sam · SUV, berlines &amp; électriques</p>
             </div>
             <div class="hero-price">Abidjan</div>
@@ -1063,8 +1066,8 @@
 
   <footer>
     <div class="container footer-inner">
-      <div><strong>CARS CI</strong> · Cocody Riviera Golf, Abidjan, Côte d'Ivoire</div>
-      <div>© 2026 Cars CI. Tous droits réservés.</div>
+      <div><strong class="wordmark">Cars<em>-ci</em></strong> · Cocody Riviera Golf, Abidjan, Côte d'Ivoire</div>
+      <div>© 2026 Cars-ci. Tous droits réservés.</div>
     </div>
   </footer>
 
@@ -1317,7 +1320,7 @@
       const phone = document.getElementById('book-phone').value.trim();
       const model = modelSelect.value;
 
-      const message = `Bonjour Cars CI,\nJe souhaite réserver un essai.\n\n• Modèle : ${model}\n• Nom : ${name}\n• Téléphone : ${phone}`;
+      const message = `Bonjour Cars-ci,\nJe souhaite réserver un essai.\n\n• Modèle : ${model}\n• Nom : ${name}\n• Téléphone : ${phone}`;
       const waUrl = `https://wa.me/2250566977335?text=${encodeURIComponent(message)}`;
 
       window.open(waUrl, '_blank', 'noopener,noreferrer');

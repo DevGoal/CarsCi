@@ -1,10 +1,10 @@
-# Cars CI
+# Cars-ci
 
 Site vitrine pour la vente de voitures à Abidjan.
 
 ## Contenu
 
-- `index.html` : page « Cars CI », catalogue de véhicules avec contact WhatsApp
+- `index.html` : page « Cars-ci », catalogue de véhicules avec contact WhatsApp
 - `images/` : photos
 
 ## Voir le site
