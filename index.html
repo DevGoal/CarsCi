@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERO GLIDE — Édition Studio 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Syne:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-deep: #070709;
+      --bg-studio: #111116;
+      --accent: #f0ece4;
+      --accent-gold: #c9a96e;
+      --glass-bg: rgba(18, 18, 24, 0.48);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --text-primary: #f5f3ef;
+      --text-secondary: rgba(245, 243, 239, 0.68);
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1d1d26 0%, #0d0d12 48%, var(--bg-deep) 100%);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      outline: none;
+    }
+
+    /* Subtle studio vignette */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(
+        ellipse at center,
+        transparent 40%,
+        rgba(5, 5, 8, 0.55) 100%
+      );
+    }
+
+    /* Loading Overlay */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-deep);
+      transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.7s ease;
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-brand {
+      font-family: var(--font-display);
+      font-size: clamp(1.25rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+      margin-bottom: 1.5rem;
+    }
+
+    .loader-track {
+      width: min(260px, 70vw);
+      height: 2px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .loader-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent));
+      transition: width 0.25s ease;
+    }
+
+    .loader-status {
+      margin-top: 0.9rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    /* UI Layer */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(1.25rem, 3.5vw, 3rem);
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      pointer-events: auto;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 12px var(--accent-gold);
+    }
+
+    .brand-mark span {
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-primary);
+    }
+
+    .edition-pill {
+      padding: 0.5rem 0.95rem;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      pointer-events: auto;
+    }
+
+    /* Main Content Layout */
+    .main-grid {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 2rem;
+    }
+
+    .hero-card {
+      max-width: 440px;
+      padding: clamp(1.4rem, 2.8vw, 2.25rem);
+      border-radius: 24px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow:
+        0 24px 64px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      pointer-events: auto;
+      animation: fadeUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .eyebrow {
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 0.65rem;
+    }
+
+    .title {
+      font-family: var(--font-display);
+      font-size: clamp(2.2rem, 4.6vw, 3.6rem);
+      font-weight: 800;
+      line-height: 0.95;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 1rem;
+    }
+
+    .description {
+      font-size: clamp(0.88rem, 1.1vw, 0.96rem);
+      line-height: 1.62;
+      font-weight: 300;
+      color: var(--text-secondary);
+      margin-bottom: 1.6rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .price-tag {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+    }
+
+    .price-label {
+      font-size: 0.66rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+    }
+
+    .price-value {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .price-value span {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--accent-gold);
+      margin-left: 0.15rem;
+    }
+
+    /* Animated CTA Button */
+    .cta-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      padding: 0.95rem 1.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(135deg, #f5f3ef 0%, #dcd6ca 100%);
+      color: #0b0b0f;
+      font-family: var(--font-body);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      overflow: hidden;
+      transition:
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.35s ease;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    .cta-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.65) 50%,
+        transparent 80%
+      );
+      transform: translateX(-120%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 16px 38px rgba(201, 169, 110, 0.28);
+    }
+
+    .cta-btn:hover::before {
+      transform: translateX(120%);
+    }
+
+    .cta-btn:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .cta-arrow {
+      display: inline-block;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .cta-btn:hover .cta-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Hint Badge */
+    .interaction-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      pointer-events: auto;
+    }
+
+    .hint-icon {
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid var(--text-secondary);
+      border-radius: 50%;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hint-icon::after {
+      content: '';
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+    }
+
+    /* Error Toast when shoe.glb is missing */
+    #error-banner {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      max-width: 420px;
+      width: calc(100% - 2rem);
+      padding: 1.5rem 1.75rem;
+      border-radius: 20px;
+      background: rgba(18, 18, 24, 0.82);
+      border: 1px solid rgba(201, 169, 110, 0.35);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      text-align: center;
+      display: none;
+    }
+
+    #error-banner h2 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      margin-bottom: 0.5rem;
+      color: var(--accent-gold);
+    }
+
+    #error-banner p {
+      font-size: 0.85rem;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    #error-banner code {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 0.1rem 0.4rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+    }
+
+    /* Modal Précommande */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      background: rgba(5, 5, 8, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      padding: 2rem;
+      border-radius: 24px;
+      background: rgba(20, 20, 28, 0.9);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+      transform: translateY(14px) scale(0.98);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-backdrop.open .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .modal-header h3 {
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.2s ease;
+    }
+
+    .modal-close:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .form-group select option {
+      background: #14141c;
+      color: var(--text-primary);
+    }
+
+    .modal-submit {
+      width: 100%;
+      margin-top: 0.5rem;
+    }
+
+    .modal-confirm {
+      display: none;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .modal-confirm h4 {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: var(--accent-gold);
+      margin-bottom: 0.5rem;
+    }
+
+    .modal-confirm p {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .main-grid {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1rem;
+      }
+
+      .hero-card {
+        max-width: 100%;
+      }
+
+      .interaction-hint {
+        align-self: flex-start;
+      }
+
+      .edition-pill {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Écran de chargement -->
+  <div id="loader" aria-live="polite">
+    <div class="loader-brand">AERO GLIDE</div>
+    <div class="loader-track">
+      <div class="loader-bar" id="loader-bar"></div>
+    </div>
+    <div class="loader-status" id="loader-status">Chargement du studio 3D...</div>
+  </div>
+
+  <!-- Canvas WebGL -->
+  <canvas id="webgl-canvas" aria-label="Modèle 3D interactif de la sneaker Aero Glide"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Message si shoe.glb est introuvable -->
+  <div id="error-banner" role="alert">
+    <h2>Modèle 3D introuvable</h2>
+    <p>
+      Impossible de charger <code>shoe.glb</code>. Placez votre fichier
+      <code>shoe.glb</code> dans le même dossier que ce fichier HTML et ouvrez
+      la page via un serveur local (ex. <code>npx serve</code>).
+    </p>
+  </div>
+
+  <!-- Couche UI Glassmorphism -->
+  <div class="ui-layer">
+    <header class="top-bar">
+      <div class="brand-mark">
+        <span class="brand-dot"></span>
+        <span>Aero Glide Studio</span>
+      </div>
+      <div class="edition-pill">Édition Limitée · 2026</div>
+    </header>
+
+    <main class="main-grid">
+      <section class="hero-card">
+        <div class="eyebrow">Ingénierie Haute Couture</div>
+        <h1 class="title">AERO GLIDE</h1>
+        <p class="description">
+          Sculptée pour la légèreté absolue. Empeigne en maille technique
+          respirante, amorti réactif double densité et finitions artisanales
+          pensées pour un mouvement sans friction.
+        </p>
+
+        <div class="card-footer">
+          <div class="price-tag">
+            <span class="price-label">Prix de lancement</span>
+            <div class="price-value">289<span>€</span></div>
+          </div>
+
+          <button class="cta-btn" id="preorder-btn" type="button">
+            <span>Précommander maintenant</span>
+            <span class="cta-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+
+      <div class="interaction-hint">
+        <span class="hint-icon" aria-hidden="true"></span>
+        <span>Déplacez la souris · Parallaxe active</span>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal de précommande -->
+  <div class="modal-backdrop" id="preorder-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Réserver votre paire</h3>
+        <button class="modal-close" id="modal-close" type="button" aria-label="Fermer">✕</button>
+      </div>
+
+      <form id="preorder-form">
+        <div class="form-group">
+          <label for="size">Pointure (EU)</label>
+          <select id="size" required>
+            <option value="39">39</option>
+            <option value="40">40</option>
+            <option value="41">41</option>
+            <option value="42" selected>42</option>
+            <option value="43">43</option>
+            <option value="44">44</option>
+            <option value="45">45</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="email">Adresse e-mail</label>
+          <input id="email" type="email" placeholder="vous@domaine.fr" required />
+        </div>
+        <button class="cta-btn modal-submit" type="submit">
+          <span>Confirmer la précommande · 289 €</span>
+        </button>
+      </form>
+
+      <div class="modal-confirm" id="modal-confirm">
+        <h4>Précommande enregistrée</h4>
+        <p>
+          Merci. Une confirmation prioritaire pour votre paire
+          <strong>AERO GLIDE</strong> a été envoyée à votre adresse e-mail.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Map Three.js -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // ---------------------------------------------------------
+    // 1. Initialisation Scène, Caméra & Renderer haute qualité
+    // ---------------------------------------------------------
+    const canvas = document.getElementById('webgl-canvas');
+    const loaderEl = document.getElementById('loader');
+    const loaderBar = document.getElementById('loader-bar');
+    const loaderStatus = document.getElementById('loader-status');
+    const errorBanner = document.getElementById('error-banner');
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x09090d, 0.085);
+
+    const camera = new THREE.PerspectiveCamera(
+      36,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    const baseCameraPos = new THREE.Vector3(0, 0.72, 4.65);
+    camera.position.copy(baseCameraPos);
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance',
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    // ---------------------------------------------------------
+    // 2. Environnement Studio Sombre Luxe & Éclairage
+    // ---------------------------------------------------------
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTexture;
+    scene.environmentIntensity = 0.75;
+    pmremGenerator.dispose();
+
+    // Lumière ambiante douce
+    const ambientLight = new THREE.AmbientLight(0xd8dbe8, 0.35);
+    scene.add(ambientLight);
+
+    // Key Light (Spot principal chaud studio)
+    const keyLight = new THREE.SpotLight(0xfff4e0, 4.2, 20, Math.PI / 5, 0.65, 1.2);
+    keyLight.position.set(3.8, 5.2, 3.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0003;
+    keyLight.shadow.normalBias = 0.025;
+    keyLight.shadow.radius = 4;
+    scene.add(keyLight);
+
+    // Fill Light (froid latéral pour contraster)
+    const fillLight = new THREE.DirectionalLight(0x8aa8d8, 1.45);
+    fillLight.position.set(-4.5, 2.2, 2.4);
+    scene.add(fillLight);
+
+    // Rim Light (contour arrière doré)
+    const rimLight = new THREE.DirectionalLight(0xdcb97a, 2.4);
+    rimLight.position.set(-2.5, 3.0, -4.5);
+    scene.add(rimLight);
+
+    // Accent sous-sole très subtil
+    const underLight = new THREE.PointLight(0xc9a96e, 0.8, 8);
+    underLight.position.set(0, -0.4, 1.2);
+    scene.add(underLight);
+
+    // ---------------------------------------------------------
+    // 3. Sol à ombre douce (Soft Shadow Floor) + Halo studio
+    // ---------------------------------------------------------
+    const shadowFloorGeo = new THREE.PlaneGeometry(18, 18);
+    const shadowFloorMat = new THREE.ShadowMaterial({
+      color: 0x000000,
+      opacity: 0.48,
+    });
+    const shadowFloor = new THREE.Mesh(shadowFloorGeo, shadowFloorMat);
+    shadowFloor.rotation.x = -Math.PI / 2;
+    shadowFloor.position.y = -0.92;
+    shadowFloor.receiveShadow = true;
+    scene.add(shadowFloor);
+
+    // Halo radial subtil sous la chaussure (canvas texture)
+    function createGlowTexture() {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const gradient = ctx.createRadialGradient(
+        size / 2,
+        size / 2,
+        10,
+        size / 2,
+        size / 2,
+        size / 2
+      );
+      gradient.addColorStop(0, 'rgba(201, 169, 110, 0.22)');
+      gradient.addColorStop(0.45, 'rgba(130, 140, 175, 0.08)');
+      gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const glowDisc = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.5, 6.5),
+      new THREE.MeshBasicMaterial({
+        map: createGlowTexture(),
+        transparent: true,
+        depthWrite: false,
+      })
+    );
+    glowDisc.rotation.x = -Math.PI / 2;
+    glowDisc.position.y = -0.918;
+    scene.add(glowDisc);
+
+    // ---------------------------------------------------------
+    // 4. Groupe Pivot & Chargement de 'shoe.glb'
+    // ---------------------------------------------------------
+    const modelGroup = new THREE.Group();
+    scene.add(modelGroup);
+
+    let loadedModel = null;
+    let baseScale = 1;
+
+    function computeResponsiveScale() {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const aspect = width / height;
+
+      // Échelle adaptative selon le viewport
+      const targetSize = width < 768 ? 2.15 : Math.min(2.65, 2.35 * Math.min(aspect, 1.4));
+      return targetSize;
+    }
+
+    function applyModelPositionAndScale() {
+      if (!loadedModel) return;
+      const box = new THREE.Box3().setFromObject(loadedModel);
+      const size = box.getSize(new THREE.Vector3());
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      baseScale = computeResponsiveScale() / maxDim;
+
+      loadedModel.scale.setScalar(baseScale);
+
+      // Recentrage précis après mise à l'échelle
+      const scaledBox = new THREE.Box3().setFromObject(loadedModel);
+      const center = scaledBox.getCenter(new THREE.Vector3());
+      loadedModel.position.sub(center);
+
+      // Décalage léger à droite sur desktop pour équilibrer avec la carte UI
+      const desktopOffsetX = window.innerWidth > 900 ? 0.55 : 0;
+      const mobileOffsetY = window.innerWidth <= 768 ? 0.25 : 0.05;
+      modelGroup.position.set(desktopOffsetX, mobileOffsetY, 0);
+
+      // Positionner le sol juste sous la semelle
+      const finalBox = new THREE.Box3().setFromObject(modelGroup);
+      const floorY = finalBox.min.y - 0.14;
+      shadowFloor.position.y = floorY;
+      glowDisc.position.set(desktopOffsetX, floorY + 0.002, 0);
+    }
+
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      'shoe.glb',
+      (gltf) => {
+        loadedModel = gltf.scene;
+
+        loadedModel.traverse((child) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            if (child.material) {
+              child.material.envMapIntensity = 1.15;
+              child.material.needsUpdate = true;
+            }
+          }
+        });
+
+        modelGroup.add(loadedModel);
+        modelGroup.rotation.set(0.08, -0.55, 0);
+        applyModelPositionAndScale();
+
+        loaderBar.style.width = '100%';
+        loaderStatus.textContent = 'Prêt';
+        setTimeout(() => loaderEl.classList.add('hidden'), 280);
+      },
+      (xhr) => {
+        if (xhr.lengthComputable && xhr.total > 0) {
+          const pct = Math.round((xhr.loaded / xhr.total) * 100);
+          loaderBar.style.width = `${pct}%`;
+          loaderStatus.textContent = `Chargement du modèle · ${pct}%`;
+        }
+      },
+      (error) => {
+        console.error('Erreur lors du chargement de shoe.glb :', error);
+        loaderEl.classList.add('hidden');
+        errorBanner.style.display = 'block';
+      }
+    );
+
+    // ---------------------------------------------------------
+    // 5. Parallaxe souris fluide + Auto-rotation
+    // ---------------------------------------------------------
+    const mouse = { x: 0, y: 0 };
+    const smoothMouse = { x: 0, y: 0 };
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+      },
+      { passive: true }
+    );
+
+    // Réactivité du redimensionnement
+    let resizeTimeout;
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(applyModelPositionAndScale, 80);
+    });
+
+    // ---------------------------------------------------------
+    // 6. Boucle de rendu optimisée
+    // ---------------------------------------------------------
+    const clock = new THREE.Clock();
+    const lookTarget = new THREE.Vector3(0, 0.05, 0);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Interpolation fluide de la souris
+      smoothMouse.x += (mouse.x - smoothMouse.x) * 0.05;
+      smoothMouse.y += (mouse.y - smoothMouse.y) * 0.05;
+
+      // Auto-rotation + légère lévitation studio
+      if (loadedModel) {
+        modelGroup.rotation.y += 0.0042;
+        modelGroup.rotation.x = 0.08 + smoothMouse.y * 0.14;
+        modelGroup.rotation.z = smoothMouse.x * -0.05;
+
+        const baseOffsetY = window.innerWidth <= 768 ? 0.25 : 0.05;
+        modelGroup.position.y = baseOffsetY + Math.sin(elapsed * 1.15) * 0.055;
+      }
+
+      // Parallaxe douce de la caméra
+      camera.position.x = baseCameraPos.x + smoothMouse.x * 0.42;
+      camera.position.y = baseCameraPos.y + smoothMouse.y * 0.22;
+      lookTarget.x = (window.innerWidth > 900 ? 0.28 : 0) + smoothMouse.x * 0.08;
+      lookTarget.y = window.innerWidth <= 768 ? 0.18 : 0.02;
+      camera.lookAt(lookTarget);
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // ---------------------------------------------------------
+    // 7. Interactions Modal Précommande
+    // ---------------------------------------------------------
+    const preorderBtn = document.getElementById('preorder-btn');
+    const modal = document.getElementById('preorder-modal');
+    const modalClose = document.getElementById('modal-close');
+    const form = document.getElementById('preorder-form');
+    const confirmBox = document.getElementById('modal-confirm');
+
+    function openModal() {
+      form.style.display = 'block';
+      confirmBox.style.display = 'none';
+      modal.classList.add('open');
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+    }
+
+    preorderBtn.addEventListener('click', openModal);
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      form.style.display = 'none';
+      confirmBox.style.display = 'block';
+    });
+  </script>
+</body>
+</html>
